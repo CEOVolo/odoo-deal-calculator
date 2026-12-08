@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.ItemRow">
+        <tr class="item-row">
+            <td class="num-col" t-esc="props.rowNumber"/>
+            <td>
+                <t t-esc="props.item.name"/>
+                <!-- Substitution by purchasing: the row already shows the NEW
+                     product, and where it came from is shown as a chip, with the reason in the tooltip. -->
+                <span t-if="props.item.substituted_from_product_id"
+                      class="subst-chip"
+                      t-att-title="props.item.substitution_note || ''">
+                    ⇄ was: <t t-esc="props.item.substituted_from_product_id[1]"/>
+                </span>
+            </td>
+            <td class="r calc">
+                <input type="text"
+                       class="input-edit input-cost"
+                       t-att-value="fmt(props.item.cost || 0)"
+                       t-on-focus="onFocusNum"
+                       t-on-blur="onCostBlur"
+                       t-on-keydown="onEnter"/>
+            </td>
+            <td class="c">
+                <MarginInput value="props.item.margin_effective || 0"
+                             isInherited="props.item.is_inherited"
+                             resettable="!props.item.is_inherited"
+                             onChange="(m) => this.props.onMarginChange(props.item.id, m)"
+                             onReset="() => this.props.onReset(props.item.id)"/>
+            </td>
+            <td class="r calc" t-esc="fmt(props.item.sell_novat_unit)"/>
+            <td class="r calc" t-esc="fmt(props.item.sell_vat_unit)"/>
+            <td class="c">
+                <span class="qty-cell">
+                    <input type="text"
+                           class="input-edit input-q"
+                           t-att-value="props.item.qty"
+                           t-on-focus="onFocusNum"
+                           t-on-blur="onQtyBlur"
+                           t-on-keydown="onEnter"/>
+                    <span class="qty-hint">×<t t-esc="props.kitQty"/>=<t t-esc="totalQty"/></span>
+                </span>
+            </td>
+            <td class="r calc-accent" t-esc="fmt(props.item.total_sell_vat)"/>
+            <td class="c">
+                <CommentPopover value="props.item.manager_note || ''"
+                                onSave="(v) => this.props.onNoteSave(props.item.id, v)"/>
+            </td>
+        </tr>
+    </t>
+
+</templates>

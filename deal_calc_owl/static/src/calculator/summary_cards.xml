@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.SummaryCards">
+        <div class="kpi-row">
+            <!-- Cost / sell-no-VAT / sell-VAT (primary cards) -->
+            <div class="kpi-card primary">
+                <div class="label">Total purchase <span class="keep">incl. VAT</span></div>
+                <div class="value" t-esc="fmt(props.calc.total_cost_vat)"/>
+            </div>
+
+            <!-- Total without VAT. The pencil lets the user enter the actual tender price:
+                 at an auction the price drops to a figure the calculator rules cannot
+                 fit. Exactly one of the two fields is edited at a time and the other
+                 is derived from it. -->
+            <div class="kpi-card primary" t-att-class="forcedClass">
+                <div class="label">
+                    Total with margin <span class="keep">excl. VAT</span>
+                    <span class="forced-badge" t-if="isForced"
+                          title="Price entered manually based on the auction result">actual</span>
+                </div>
+                <button class="btn-pencil"
+                        t-if="canEditPrice and !isEditing"
+                        t-on-click="() => this.startEdit('novat')"
+                        title="Enter actual price excl. VAT">✎</button>
+                <button class="btn-pencil btn-pencil-reset"
+                        t-if="canEditPrice and !isEditing and isForced"
+                        t-on-click="onClearForced"
+                        title="Reset actual price — go back to the calculated one">↺</button>
+                <t t-if="editing === 'novat'">
+                    <div class="value value-editing">
+                        <input type="text"
+                               class="input-edit input-edit-price"
+                               t-ref="priceInput"
+                               t-att-value="state.draft"
+                               t-on-keydown="onEditKey"/>
+                        <button class="btn-save"
+                                t-att-disabled="state.saving"
+                                t-on-click="() => this.savePrice()"
+                                title="Save actual price">✓</button>
+                        <button class="btn-cancel"
+                                t-att-disabled="state.saving"
+                                t-on-click="cancelEdit"
+                                title="Cancel">✕</button>
+                    </div>
+                </t>
+                <t t-else="">
+                    <!-- #10: copy button — this value is submitted alongside the quotation. -->
+                    <div class="value value-with-copy">
+                        <span t-esc="fmt(sellNovat)"/>
+                        <button class="btn-copy"
+                                t-att-class="state.copied === 'novat' ? 'copied' : ''"
+                                t-on-click="() => this.onCopy('novat')"
+                                title="Copy amount excl. VAT">⧉</button>
+                    </div>
+                </t>
+            </div>
+
+            <div class="kpi-card primary" t-att-class="forcedClass">
+                <div class="label">
+                    Total with margin <span class="keep">incl. VAT</span>
+                    <span class="forced-badge" t-if="isForced"
+                          title="Price entered manually based on the auction result">actual</span>
+                </div>
+                <button class="btn-pencil"
+                        t-if="canEditPrice and !isEditing"
+                        t-on-click="() => this.startEdit('vat')"
+                        title="Enter actual price incl. VAT">✎</button>
+                <button class="btn-pencil btn-pencil-reset"
+                        t-if="canEditPrice and !isEditing and isForced"
+                        t-on-click="onClearForced"
+                        title="Reset actual price — go back to the calculated one">↺</button>
+                <t t-if="editing === 'vat'">
+                    <div class="value value-editing">
+                        <input type="text"
+                               class="input-edit input-edit-price"
+                               t-ref="priceInput"
+                               t-att-value="state.draft"
+                               t-on-keydown="onEditKey"/>
+                        <button class="btn-save"
+                                t-att-disabled="state.saving"
+                                t-on-click="() => this.savePrice()"
+                                title="Save actual price">✓</button>
+                        <button class="btn-cancel"
+                                t-att-disabled="state.saving"
+                                t-on-click="cancelEdit"
+                                title="Cancel">✕</button>
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="value value-with-copy">
+                        <span t-esc="fmt(sellVat)"/>
+                        <button class="btn-copy"
+                                t-att-class="state.copied === 'vat' ? 'copied' : ''"
+                                t-on-click="() => this.onCopy('vat')"
+                                title="Copy amount incl. VAT">⧉</button>
+                    </div>
+                </t>
+            </div>
+
+            <!-- VAT = the difference between the two totals. A separate card because
+                 this amount is copied by hand into the tender platform documents. -->
+            <div class="kpi-card">
+                <div class="label">VAT</div>
+                <div class="value value-with-copy">
+                    <span t-esc="fmt(vatAmount)"/>
+                    <button class="btn-copy"
+                            t-att-class="state.copied === 'pdv' ? 'copied' : ''"
+                            t-on-click="() => this.onCopy('pdv')"
+                            title="Copy VAT amount">⧉</button>
+                </div>
+            </div>
+
+            <!-- Profit / margins / tender -->
+            <div class="kpi-card">
+                <div class="label">Total profit</div>
+                <div class="value" t-esc="fmt(props.calc.total_profit)"/>
+            </div>
+            <div class="kpi-card">
+                <div class="label">Average margin (weighted)</div>
+                <div class="value" t-esc="avgMarginFmt"/>
+            </div>
+            <div class="kpi-card">
+                <div class="label">Margin excl. services</div>
+                <div class="value" t-esc="avgMarginNoSvcFmt"/>
+            </div>
+
+            <!-- Announced budget as two separate fields. There used to be a single
+                 field with a “with VAT / without VAT” switch, and the manager had to
+                 remember which mode it was filled in. Now the user enters the amount
+                 shown by the tender platform and the other one is derived. -->
+            <div class="kpi-card">
+                <div class="label">Announced <span class="keep">excl. VAT</span></div>
+                <input type="text"
+                       class="input-edit input-edit-lg"
+                       t-att-value="fmt(props.calc.tender_amount_novat || 0)"
+                       t-on-focus="onFocusNumber"
+                       t-on-blur="(ev) => this.onTenderBlur(ev, 'novat')"
+                       t-on-keydown="onTenderKey"/>
+            </div>
+            <div class="kpi-card">
+                <div class="label">Announced <span class="keep">incl. VAT</span></div>
+                <input type="text"
+                       class="input-edit input-edit-lg"
+                       t-att-value="fmt(props.calc.tender_amount_vat || 0)"
+                       t-on-focus="onFocusNumber"
+                       t-on-blur="(ev) => this.onTenderBlur(ev, 'vat')"
+                       t-on-keydown="onTenderKey"/>
+            </div>
+
+            <div class="kpi-card delta">
+                <div class="label">Delta <span class="keep">to announced incl. VAT</span></div>
+                <div class="value" t-att-class="deltaValueClass">
+                    <t t-if="(props.calc.delta_to_tender || 0) >= 0">+</t><t t-esc="fmt(props.calc.delta_to_tender || 0)"/>
+                </div>
+            </div>
+        </div>
+
+        <!-- The lines drifted from the entered price after a manual edit: this must
+             not be silent, otherwise the quotation goes out with the wrong amount. -->
+        <div class="forced-residual" t-if="residualWarning">
+            <span class="icon">⚠</span>
+            The sum of the lines differs from the actual price by
+            <b t-esc="fmt(props.calc.final_price_residual_novat || 0)"/> excl. VAT.
+            Enter the actual price again so that the margins are recalculated.
+        </div>
+    </t>
+
+</templates>

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.KitSection">
+        <!-- Header row for the kit -->
+        <tr class="sec-row">
+            <td class="num-col" t-esc="props.kitNumber"/>
+            <td>
+                <!-- #1: catalog kits (from the price list, have product_tmpl_id): name
+                     is read-only; custom “Create kit” kits stay editable. -->
+                <t t-if="props.kit.product_tmpl_id">
+                    <span class="kit-name-static" t-esc="props.kit.name"/>
+                </t>
+                <t t-else="">
+                    <input type="text"
+                           class="input-edit kit-name-input"
+                           t-att-value="props.kit.name"
+                           t-on-focus="onFocusNum"
+                           t-on-blur="onKitNameBlur"
+                           t-on-keydown="(ev) => ev.key === 'Enter' ? ev.target.blur() : null"/>
+                </t>
+            </td>
+            <td class="r calc-accent" t-esc="fmt(props.kit.cost_vat)"/>
+            <td class="c">
+                <MarginInput value="props.kit.margin_default || 0"
+                             isInherited="false"
+                             resettable="false"
+                             onChange="(m) => this.onKitMarginChange(m)"/>
+            </td>
+            <!-- #5: Without VAT / With VAT show the sum per ONE kit (Σ items × their
+                 qty), regardless of the kit quantity. TOTAL (below) keeps the
+                 full ×qty total. -->
+            <td class="r calc-accent" t-esc="fmt(props.kit.unit_price_novat)"/>
+            <td class="r calc-accent" t-esc="fmt(props.kit.unit_price_vat)"/>
+            <td class="c">
+                <span class="qty-cell">
+                    <input type="text"
+                           class="input-edit input-q"
+                           t-att-value="props.kit.qty"
+                           t-on-focus="onFocusNum"
+                           t-on-blur="onKitQtyBlur"
+                           t-on-keydown="(ev) => ev.key === 'Enter' ? ev.target.blur() : null"/>
+                </span>
+            </td>
+            <td class="r calc-accent" t-esc="fmt(props.kit.sell_vat)"/>
+            <td class="c">
+                <button class="btn-del"
+                        t-on-click="() => this.props.onDeleteKit(props.kit.id)"
+                        title="Delete kit">✕</button>
+            </td>
+        </tr>
+
+        <!-- Item rows -->
+        <t t-foreach="props.kit.items || []" t-as="it" t-key="it.id">
+            <ItemRow item="it"
+                     kitQty="props.kit.qty"
+                     rowNumber="itemRowNumber(it_index)"
+                     onMarginChange="(id, m) => this.props.onItemMarginChange(id, m)"
+                     onReset="(id) => this.props.onItemReset(id)"
+                     onQtyChange="(id, q) => this.props.onItemQtyChange(id, q)"
+                     onCostChange="(id, c) => this.props.onItemCostChange(id, c)"
+                     onNoteSave="(id, n) => this.props.onItemNoteSave(id, n)"/>
+        </t>
+
+        <!-- Service rows -->
+        <t t-foreach="props.kit.services || []" t-as="svc" t-key="svc.id">
+            <ServiceRow service="svc"
+                        kitQty="props.kit.qty"
+                        rowNumber="serviceRowNumber(svc_index)"
+                        onQtyChange="(id, q) => this.props.onServiceQtyChange(id, q)"
+                        onDelete="(id) => this.props.onServiceDelete(id)"
+                        onNoteSave="(id, n) => this.props.onServiceNoteSave(id, n)"/>
+        </t>
+
+        <!-- Add-service selector inside the kit -->
+        <AddRow label="'Add options...'"
+                options="props.services"
+                mode="'service'"
+                onAdd="(id) => this.onAddServiceToKit(id)"/>
+
+        <!-- Target-price row -->
+        <tr class="kit-row">
+            <td></td>
+            <td colspan="3" class="r kit-target-label">
+                Kit price with margin excl. VAT per 1 pc:
+            </td>
+            <td class="r">
+                <span class="target-wrap">
+                    <t t-if="props.kit.has_individual_margin">
+                        <span class="target-static" t-esc="fmt(props.kit.unit_price_novat || 0)"/>
+                    </t>
+                    <t t-else="">
+                        <input type="text"
+                               class="input-edit input-reverse"
+                               t-att-value="targetDisplayValue"
+                               t-on-focus="onTargetFocus"
+                               t-on-blur="onTargetBlur"
+                               t-on-keydown="onTargetKey"/>
+                    </t>
+                    <button class="btn-copy"
+                            t-att-class="state.copiedKitId === props.kit.id ? 'copied' : ''"
+                            t-on-click="onCopyTargetClick"
+                            title="Copy amount">⧉</button>
+                    <t t-if="!props.kit.has_individual_margin">
+                        <button class="btn-recalc"
+                                t-on-click="onApplyTargetClick"
+                                title="Recalculate margin to the target">⟳</button>
+                    </t>
+                    <!-- #6: clear-target moved next to copy/recalc and made red
+                         (like “Delete kit”). -->
+                    <t t-if="props.kit.target_price_novat and !props.kit.has_individual_margin">
+                        <button class="btn-del"
+                                t-on-click="onClearTargetClick"
+                                title="Reset target">✕</button>
+                    </t>
+                </span>
+            </td>
+            <td colspan="2">
+                <t t-if="props.kit.has_individual_margin">
+                    <span class="target-blocked">
+                        auto-adjust unavailable (individual margins exist)
+                    </span>
+                </t>
+                <t t-elif="props.kit.target_price_novat">
+                    <span class="kit-delta" t-att-class="targetDeltaClass" t-esc="targetDeltaText"/>
+                </t>
+            </td>
+            <td class="c"></td>
+            <td></td>
+        </tr>
+
+        <!-- Banner: target below kit cost → implied margin < 0 -->
+        <tr t-if="props.kit.target_price_novat and (props.kit.implied_margin_percent or 0) &lt; 0">
+            <td></td>
+            <td colspan="8">
+                <div class="alert alert-danger">
+                    The target is below the kit cost.
+                    When sold, the margin will be <t t-esc="impliedMarginText"/>.
+                </div>
+            </td>
+        </tr>
+    </t>
+
+</templates>

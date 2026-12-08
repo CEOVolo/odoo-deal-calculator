@@ -1,0 +1,64 @@
+// Hide the messaging panels only while a deal.calc form is open so the
+// wide kit/standalone table has full width. Class is toggled by
+// collapse_chat_hub.js (patch on FormController for resModel=deal.calc).
+body.o_deal_calc_collapsed_discuss {
+    // Global Discuss chat hub (bottom-right) — if any.
+    .o-mail-ChatHub,
+    .o-mail-ChatWindow {
+        display: none !important;
+    }
+
+    // Form chatter (messages / log note / activities) that lives inside
+    // the form via `<chatter/>` — it's the big right-hand panel visible on
+    // the screenshot.
+    .o-mail-Chatter,
+    .o-mail-ChatterContainer,
+    .o_FormRenderer .o-mail-Form-chatter,
+    .o_form_sheet_bg > .o-mail-Chatter {
+        display: none !important;
+    }
+
+    // Form sheet should reclaim full width when chatter is hidden.
+    .o_form_sheet_bg,
+    .o_form_renderer {
+        max-width: 100% !important;
+    }
+}
+
+// Wider kit "Name" column on deal.calc form + visual hint that the cell
+// is clickable. Scoped to the kit_ids list via a custom class added in
+// the XML view (see deal_calc_views.xml).
+.o_form_view .o_dc_kit_ids {
+    th[data-name="name"],
+    th[name="name"],
+    td[name="name"] {
+        min-width: 460px !important;
+        width: 460px;
+    }
+
+    td[name="name"] {
+        cursor: pointer !important;
+
+        // Keep the text colour neutral (same as other cells) — no link
+        // colour. Only signal interactivity through cursor + hover.
+        color: inherit !important;
+        opacity: 1 !important;
+
+        // Allow long titles to wrap onto a second line instead of being
+        // truncated with `…`. Odoo defaults to `white-space: nowrap` for
+        // list cells.
+        white-space: normal !important;
+        word-break: break-word;
+
+        &:hover {
+            text-decoration: underline;
+        }
+
+        // The actual text sits in a nested `<div class="o_field_widget">`
+        // — strip the `text-muted` colour Odoo adds for readonly fields.
+        .o_field_widget {
+            color: inherit !important;
+            white-space: normal !important;
+        }
+    }
+}

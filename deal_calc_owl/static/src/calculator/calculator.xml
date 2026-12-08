@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.Calculator">
+        <div class="o_deal_calc_owl" t-ref="root">
+            <t t-if="state.loading">
+                <div class="o_dc_loading">Loading…</div>
+            </t>
+            <t t-elif="state.error">
+                <div class="o_dc_error">
+                    <h2>Error</h2>
+                    <pre t-esc="state.error"/>
+                </div>
+            </t>
+            <t t-elif="state.view === 'splash'">
+                <div class="o_dc_splash">
+                    <h1 class="o_dc_splash_title">Bid Calculator</h1>
+
+                    <div class="o_dc_splash_create">
+                        <h2>Create New Calculation</h2>
+                        <p class="text-muted">
+                            Name is required. After creation, all changes are saved automatically.
+                        </p>
+                        <div class="o_dc_splash_form">
+                            <input type="text"
+                                   class="input-edit o_dc_splash_name"
+                                   t-att-placeholder="state.suggestedName || 'e.g. Variant A, with installation'"
+                                   t-att-value="state.newName"
+                                   t-on-input="onNewNameInput"
+                                   t-on-keydown="onNewNameKey"
+                                   t-att-disabled="state.creating"/>
+                            <button class="btn btn-primary"
+                                    t-on-click="() => this.onSubmitCreate()"
+                                    t-att-disabled="state.creating or !state.newName.trim()">
+                                <t t-if="state.creating">Creating…</t>
+                                <t t-else="">Create</t>
+                            </button>
+                        </div>
+                        <div class="o_dc_splash_prefill" t-if="state.newLeadId or state.newTenderAmount">
+                            <span t-if="state.newLeadId">
+                                <i class="fa fa-handshake-o"/> Will be linked to the opportunity
+                            </span>
+                            <span t-if="state.newTenderAmount">
+                                · Announced: <b t-esc="state.newTenderAmount"/>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="o_dc_splash_recent">
+                        <h2 t-if="!state.newLeadId">Continue existing</h2>
+                        <h2 t-else="">Calculations for this opportunity</h2>
+                        <!-- Standalone splash: mine/others tabs. When opened from an
+                             opportunity we show ALL variants of that deal (every
+                             owner), so the scope tabs don't apply. -->
+                        <div class="o_dc_recent_tabs" t-if="!state.newLeadId">
+                            <button class="o_dc_recent_tab"
+                                    t-att-class="state.recentScope === 'mine' ? 'active' : ''"
+                                    t-on-click="() => this.onSwitchRecentScope('mine')">My calculations</button>
+                            <button class="o_dc_recent_tab"
+                                    t-if="state.canViewOthers"
+                                    t-att-class="state.recentScope === 'others' ? 'active' : ''"
+                                    t-on-click="() => this.onSwitchRecentScope('others')">Others' calculations</button>
+                        </div>
+                        <table class="o_dc_recent_table" t-if="state.recent.length">
+                            <thead>
+                                <tr>
+                                    <th class="l">Name</th>
+                                    <th class="l" t-if="showAuthorCol">Author</th>
+                                    <th class="l">Client</th>
+                                    <th class="r">Amount incl. VAT</th>
+                                    <th class="l">Updated</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Grouped by opportunity; the “No opportunity” group is last.
+                                     Header is clickable to collapse the group;
+                                     right side shows the opportunity's salesperson. -->
+                                <t t-foreach="recentGroups" t-as="g" t-key="g.key">
+                                    <tr class="o_dc_recent_group"
+                                        t-att-class="isGroupCollapsed(g.key) ? 'is-collapsed' : ''"
+                                        t-on-click="() => this.onToggleGroup(g.key)">
+                                        <td t-att-colspan="showAuthorCol ? 6 : 5">
+                                            <div class="o_dc_group_head">
+                                                <span class="o_dc_group_title">
+                                                    <span class="o_dc_group_chev">▾</span>
+                                                    <t t-if="g.noLead">
+                                                        <i class="fa fa-folder-o"/> No opportunity
+                                                    </t>
+                                                    <t t-else="">
+                                                        <i class="fa fa-handshake-o"/> <t t-esc="g.leadLabel"/>
+                                                    </t>
+                                                    <span class="o_dc_group_count" t-esc="'(' + g.rows.length + ')'"/>
+                                                </span>
+                                                <span class="o_dc_group_user" t-if="g.leadUserLabel">
+                                                    <i class="fa fa-user-o"/> <t t-esc="g.leadUserLabel"/>
+                                                </span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <t t-if="!isGroupCollapsed(g.key)" t-foreach="g.rows" t-as="r" t-key="r.id">
+                                        <tr class="o_dc_recent_row" t-on-click="() => this.onOpenRecent(r.id)">
+                                            <td class="l b">
+                                                <span t-if="r.is_active_for_lead" class="o_dc_primary_badge"
+                                                      title="Primary opportunity variant">★</span>
+                                                <t t-esc="r.name"/>
+                                                <small t-if="!r.can_edit" class="text-muted o_dc_ro_badge"
+                                                       title="View only (someone else's calculation)"> 👁</small>
+                                            </td>
+                                            <td class="l text-muted"
+                                                t-if="showAuthorCol" t-esc="r.user_label"/>
+                                            <td class="l" t-esc="r.partner_label"/>
+                                            <td class="r" t-esc="r.total_sell_vat"/>
+                                            <td class="l text-muted" t-esc="r.write_date"/>
+                                            <td class="c o_dc_recent_actions">
+                                                <button t-if="r.lead_id and r.can_edit and !r.is_active_for_lead"
+                                                        class="btn-make-primary"
+                                                        t-on-click.stop="() => this.onSetPrimary(r.id)"
+                                                        title="Make Primary">★</button>
+                                                <button class="btn-pm" title="Open">›</button>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </t>
+                            </tbody>
+                        </table>
+                        <div t-else="" class="o_dc_splash_empty">
+                            <p class="text-muted" t-if="state.recentScope === 'others'">No calculations by others found.</p>
+                            <p class="text-muted" t-else="">You don't have any calculations yet.</p>
+                        </div>
+                        <!-- #4: pagination — load the next page instead of being
+                             capped at the first 15 (older/other calcs were hidden). -->
+                        <div class="o_dc_recent_more" t-if="state.recentHasMore">
+                            <button class="btn btn-secondary o_dc_load_more"
+                                    t-att-disabled="state.recentLoadingMore"
+                                    t-on-click="() => this.loadMoreRecent()">
+                                <t t-if="state.recentLoadingMore">Loading…</t>
+                                <t t-else="">Load more</t>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="top-shell">
+                    <div class="context-bar">
+                        <div class="ctx-field">
+                            <div class="ctx-label">Variant name</div>
+                            <input type="text"
+                                   class="top-input primary"
+                                   t-att-value="state.calc.name"
+                                   t-att-readonly="state.readOnly"
+                                   t-on-blur="onNameBlur"
+                                   t-on-keydown="onNameKey"/>
+                        </div>
+                        <div class="ctx-field">
+                            <div class="ctx-label">Opportunity</div>
+                            <LeadPicker t-if="!state.readOnly" current="leadLabel"
+                                        onPick="(id, name) => this.onPickLead(id, name)"
+                                        onClear="() => this.onClearLead()"/>
+                            <span t-else="" class="top-input is-static" t-esc="leadLabel || '—'"/>
+                        </div>
+                        <div class="ctx-field">
+                            <div class="ctx-label">Client</div>
+                            <PartnerPicker t-if="!state.readOnly" current="partnerLabel"
+                                           onPick="(id, name) => this.onPickPartner(id, name)"
+                                           onClear="() => this.onClearPartner()"/>
+                            <span t-else="" class="top-input is-static" t-esc="partnerLabel || '—'"/>
+                        </div>
+                        <div class="ctx-actions">
+                            <!-- This button navigates rather than edits: the !readOnly gate hid it
+                                 on an approved calculation (and on someone else's), although going to
+                                 the opportunity is always possible, and that is exactly when it is
+                                 needed most often. -->
+                            <button class="action-btn outline-primary"
+                                    t-if="hasLead"
+                                    t-on-click="() => this.onOpenLead()"
+                                    title="Open opportunity in CRM">
+                                <i class="fa fa-external-link icon"/>To lead
+                            </button>
+                            <button class="action-btn make-primary"
+                                    t-if="hasLead and !state.readOnly and !state.calc.is_active_for_lead"
+                                    t-on-click="() => this.onSetPrimaryCurrent()"
+                                    title="Make this calculation primary for the opportunity">
+                                <span class="icon">★</span>Make Primary
+                            </button>
+                            <span class="action-btn is-primary"
+                                  t-if="hasLead and state.calc.is_active_for_lead"
+                                  title="This is the primary opportunity variant">★ Primary</span>
+                            <button class="action-btn"
+                                    t-on-click="() => this.onBackToList()"
+                                    title="Back to list (filter: Mine)">
+                                <span class="icon">☰</span>To list
+                            </button>
+                            <button class="action-btn"
+                                    t-if="hasLead and !state.readOnly"
+                                    t-on-click="() => this.onCreateNewForLead()"
+                                    title="Create new calculation for this opportunity">
+                                <span class="icon">＋</span>New for opportunity
+                            </button>
+                            <button class="action-btn"
+                                    t-on-click="() => this.onCreateNew()"
+                                    title="Create new calculation (not linked)">
+                                <span class="icon">＋</span>New
+                            </button>
+                            <button class="action-btn danger"
+                                    t-if="!state.readOnly"
+                                    t-on-click="() => this.onDeleteCalc()"
+                                    title="Delete current calculation">🗑</button>
+                        </div>
+                    </div>
+                    <!-- Toggle moved out of the crowded action row into its own
+                         compact strip so it stops squeezing Name/Opportunity/Customer. -->
+                    <div class="info-toggle-bar">
+                        <button class="info-toggle"
+                                t-att-class="state.infoCollapsed ? 'is-collapsed' : ''"
+                                t-on-click="onToggleInfo"
+                                t-att-title="state.infoCollapsed ? 'Expand the info block' : 'Collapse the info block'">
+                            <span class="chev">▾</span>
+                            <span t-esc="state.infoCollapsed ? 'Expand KPIs' : 'Collapse KPIs'"/>
+                        </button>
+                    </div>
+                    <div class="info-collapse-wrap"
+                         t-att-class="state.infoCollapsed ? 'is-collapsed' : ''"
+                         t-ref="infoWrap">
+                        <SummaryCards calc="state.calc"
+                                      onTenderChange="(v, withVat) => this.onTenderChange(v, withVat)"
+                                      onTenderVatToggle="(v) => this.onTenderVatToggle(v)"
+                                      onFinalPriceSet="(kind, v) => this.onFinalPriceSet(kind, v)"
+                                      onFinalPriceClear="() => this.onFinalPriceClear()"
+                                      onCreateQuotation="() => this.onCreateQuotation()"/>
+                        <div class="top-meta">
+                            <div class="legend legend-compact">
+                                <div class="legend-item">
+                                    <div class="legend-swatch legend-edit"></div>
+                                    Input fields
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-swatch legend-calc"></div>
+                                    Calculated automatically
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-swatch legend-svc"></div>
+                                    Optional services
+                                </div>
+                            </div>
+                            <div class="crm-note">
+                                <!-- The quotation stays “under the hood” (procurement, production and
+                                     logistics hang off it), but the manager does not need to see it:
+                                     they approve the CALCULATION. -->
+                                <!-- Branch order matters. “Approved” used to be decided by the presence
+                                     of a quotation, and a calculation approved WITHOUT a quotation fell
+                                     through to the t-else with “Link an opportunity”, even though the
+                                     opportunity was there. The manager saw a falsehood and could not
+                                     tell why approval was impossible. Now we look at the state. -->
+                                <t t-if="isFinal">
+                                    <i class="fa fa-lock"/>
+                                    Calculation approved — editing is closed
+                                </t>
+                                <t t-elif="!hasLead">
+                                    <i class="fa fa-info-circle"/>
+                                    Link a CRM opportunity to approve the calculation.
+                                </t>
+                                <t t-elif="!state.readOnly">
+                                    <button class="action-btn primary"
+                                            t-on-click="() => this.onCreateQuotation()">
+                                        <i class="fa fa-check"/> Approve Calculation
+                                    </button>
+                                </t>
+                                <t t-else="">
+                                    <i class="fa fa-eye"/>
+                                    Someone else's calculation — only the owner or a manager can approve it.
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item 1: view-only banner for other users' variants.
+                     There are now two reasons for “view only”: someone else's
+                     calculation and an APPROVED calculation. Showing “someone else's”
+                     on one's own approved calculation was simply untrue. -->
+                <div class="o_dc_readonly_banner" t-if="state.readOnly">
+                    <t t-if="isFinal">
+                        <i class="fa fa-lock"/> Calculation approved — editing is closed.
+                        Need different numbers? Create a new calculation variant.
+                        <!-- Rollback. Available until procurement reaches a late stage;
+                             when unavailable there is no button, but the reason is written
+                             next to it instead of staying silent. -->
+                        <button class="action-btn undo-final"
+                                t-if="!unmarkBlocker"
+                                t-att-disabled="state.unmarking"
+                                t-on-click="onUnmarkFinal">
+                            <i class="fa fa-undo"/>
+                            <t t-if="state.unmarking">Canceling…</t>
+                            <t t-else="">Cancel Approval</t>
+                        </button>
+                        <span class="undo-blocked" t-else="" t-esc="unmarkBlocker"/>
+                    </t>
+                    <t t-else="">
+                        <i class="fa fa-eye"/> Someone else's calculation — view only. Only the owner or a manager can edit it.
+                    </t>
+                </div>
+
+                <!-- Main table — wrapped in a scroll container so sticky thead
+                     works with a guaranteed scroll ancestor (max-height set in JS). -->
+                <div class="o_dc_table_wrap" t-ref="tableWrap">
+                <table t-att-class="state.readOnly ? 'gt o_dc_table o_dc_readonly' : 'gt o_dc_table'">
+                    <thead>
+                        <tr>
+                            <th class="l" style="width:4%">№</th>
+                            <th class="l" style="width:22%">Product</th>
+                            <th class="r" style="width:9%">Purch.</th>
+                            <th class="c" style="width:17%">Margin</th>
+                            <th class="r" style="width:10%">Without VAT</th>
+                            <th class="r" style="width:10%">With VAT</th>
+                            <th class="c" style="width:14%">Qty</th>
+                            <th class="r" style="width:10%">General</th>
+                            <th style="width:4%"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Kits -->
+                        <t t-foreach="state.kits" t-as="kit" t-key="kit.id">
+                            <KitSection kit="kit"
+                                        kitNumber="kit_index + 1"
+                                        services="state.services"
+                                        onKitChange="(id, vals) => this.onKitChange(id, vals)"
+                                        onDeleteKit="(id) => this.onDeleteKit(id)"
+                                        onItemMarginChange="(id, m) => this.onItemMarginChange(id, m)"
+                                        onItemReset="(id) => this.onItemReset(id)"
+                                        onItemQtyChange="(id, q) => this.onItemQtyChange(id, q)"
+                                        onItemCostChange="(id, c) => this.onItemCostChange(id, c)"
+                                        onServiceQtyChange="(id, q) => this.onServiceQtyChange(id, q)"
+                                        onServiceDelete="(id) => this.onServiceDelete(id)"
+                                        onAddService="(kid, pid) => this.onAddService(kid, pid)"
+                                        onApplyTarget="(id) => this.onApplyKitTarget(id)"
+                                        onClearTarget="(id) => this.onClearKitTarget(id)"
+                                        onItemNoteSave="(id, n) => this.onItemNoteSave(id, n)"
+                                        onServiceNoteSave="(id, n) => this.onServiceNoteSave(id, n)"/>
+                        </t>
+
+                        <!-- Add new kit -->
+                        <AddRow t-if="!state.readOnly"
+                                label="'Add kit...'"
+                                options="state.kitTemplates"
+                                mode="'kit'"
+                                onAdd="(id) => this.onAddKit(id)"/>
+
+                        <!-- Standalone section -->
+                        <t t-if="state.standalones.length">
+                            <StandaloneSection standalones="state.standalones"
+                                               startNumber="state.kits.length + 1"
+                                               readOnly="state.readOnly"
+                                               onChange="(id, vals) => this.onStandaloneChange(id, vals)"
+                                               onDelete="(id) => this.onStandaloneDelete(id)"
+                                               onCreateKit="() => this.onCreateKitFromStandalones()"/>
+                        </t>
+                        <AddRow t-if="!state.readOnly"
+                                label="'Add product or service...'"
+                                options="standaloneOptions"
+                                mode="'product'"
+                                onAdd="(id) => this.onAddStandalone(id)"/>
+                    </tbody>
+                </table>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

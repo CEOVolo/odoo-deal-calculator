@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+      Visibility and rights on other users' calculation variants.
+
+      Access model:
+      * Seeing other users' calculations is a RIGHT that is granted. It is
+        carried by the group "Calculator: View Others' Calculations"
+        (group_deal_calc_view_all). Sales managers have it by default
+        (group_sale_manager implies it), but an admin can grant it to anyone
+        in Settings > Users.
+      * A regular salesperson without the right sees only their own
+        calculations (plus whatever other installed modules add, for example
+        the team hierarchy: own plus the manager's).
+      * Only a manager (group_sale_manager) can edit other users'
+        calculations; a salesperson can edit only their own.
+
+      ir.rule mechanics: group rules are OR-ed within the user's groups.
+      The permissive read rule [(1,1)] on the view_all group is OR-ed with any
+      restrictive "own" rule from other modules, so such a user sees
+      everything. perm_read=False on the write rules makes them apply only to
+      write/create/unlink.
+    -->
+
+    <!-- The right to see other users' calculations (can be granted to anyone) -->
+    <record id="group_deal_calc_view_all" model="res.groups">
+        <field name="name">Calculator: View Others' Calculations</field>
+    </record>
+
+    <!-- Sales managers have the right by default -->
+    <record id="sales_team.group_sale_manager" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('deal_calc.group_deal_calc_view_all'))]"/>
+    </record>
+
+    <!-- READ: holders of the right see all calculations.
+         (6,0,...) replaces the groups completely: this rule used to be on
+         group_sale_salesman (all salespeople), now only holders of the right;
+         (4,...) would NOT remove the old group. -->
+    <record id="deal_calc_rule_view_all_read" model="ir.rule">
+        <field name="name">Deal Calc: view all calculations (by right)</field>
+        <field name="model_id" ref="model_deal_calc"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(6, 0, [ref('deal_calc.group_deal_calc_view_all')])]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- WRITE: salesperson - own only -->
+    <record id="deal_calc_rule_salesman_own_write" model="ir.rule">
+        <field name="name">Deal Calc: salesperson edits own only</field>
+        <field name="model_id" ref="model_deal_calc"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_salesman'))]"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- WRITE: manager - any (otherwise inherits the restriction of the salesman group) -->
+    <record id="deal_calc_rule_manager_all_write" model="ir.rule">
+        <field name="name">Deal Calc: manager edits any</field>
+        <field name="model_id" ref="model_deal_calc"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('sales_team.group_sale_manager'))]"/>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+</odoo>

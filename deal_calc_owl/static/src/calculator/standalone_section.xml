@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.StandaloneSection">
+        <!-- Section header -->
+        <tr class="sec-row">
+            <td class="num-col" t-esc="props.startNumber"/>
+            <td>Separate products</td>
+            <td class="r calc-accent" t-esc="fmt(totals.cost)"/>
+            <td></td>
+            <td class="r calc-accent" t-esc="fmt(totals.sellNovat)"/>
+            <td class="r calc-accent" t-esc="fmt(totals.sellVat)"/>
+            <td></td>
+            <td class="r calc-accent" t-esc="fmt(totals.sellVat)"/>
+            <td></td>
+        </tr>
+
+        <!-- “Create kit”: bundle all standalone goods/services into one
+             virtual kit (item 4). Shown only when there are standalones and the
+             calc is editable. -->
+        <tr class="add-row sa-make-kit-row"
+            t-if="props.onCreateKit and !props.readOnly">
+            <td></td>
+            <td colspan="7">
+                <button class="action-btn primary o_dc_make_kit"
+                        t-on-click="() => this.props.onCreateKit()"
+                        title="Combine all standalone products into one kit">
+                    <span class="icon">📦</span> Create Kit
+                </button>
+            </td>
+            <td></td>
+        </tr>
+
+        <!-- Rows -->
+        <t t-foreach="props.standalones" t-as="sa" t-key="sa.id">
+            <tr t-att-class="sa.is_service ? 'svc-row' : 'item-row'">
+                <td class="num-col" t-esc="rowNumber(sa_index)"/>
+                <td>
+                    <t t-esc="sa.name"/>
+                    <span t-if="sa.substituted_from_product_id"
+                          class="subst-chip"
+                          t-att-title="sa.substitution_note || ''">
+                        ⇄ was: <t t-esc="sa.substituted_from_product_id[1]"/>
+                    </span>
+                    <!-- Added by purchasing to an approved calculation
+                         (“➕ Add to order”): the sell price is always 0. -->
+                    <span t-if="sa.procurement_added"
+                          class="subst-chip"
+                          t-att-title="sa.procurement_note || ''">
+                        ➕ added by procurement
+                    </span>
+                </td>
+                <td class="r calc">
+                    <t t-if="sa.procurement_added">
+                        <t t-esc="fmt(sa.cost || 0)"/>
+                    </t>
+                    <t t-else="">
+                        <input type="text"
+                               class="input-edit input-cost"
+                               t-att-value="fmt(sa.cost || 0)"
+                               t-on-focus="onFocusNum"
+                               t-on-blur="(ev) => this.onCostBlur(ev, sa.id, sa.cost || 0)"
+                               t-on-keydown="onEnter"/>
+                    </t>
+                </td>
+                <td class="c">
+                    <t t-if="sa.procurement_added">
+                        <span class="fixed-m">price 0</span>
+                    </t>
+                    <t t-elif="sa.is_service">
+                        <span class="fixed-m">0% (fixed)</span>
+                    </t>
+                    <t t-else="">
+                        <MarginInput value="sa.margin_percent || 0"
+                                     isInherited="false"
+                                     resettable="false"
+                                     onChange="(m) => this.onMarginChange(sa.id, m)"/>
+                    </t>
+                </td>
+                <td class="r calc" t-esc="fmt(sa.sell_novat_unit)"/>
+                <td class="r calc" t-esc="fmt(sa.sell_vat_unit)"/>
+                <td class="c">
+                    <t t-if="sa.procurement_added">
+                        <t t-esc="sa.qty"/>
+                    </t>
+                    <t t-else="">
+                        <input type="text"
+                               class="input-edit input-q"
+                               t-att-value="sa.qty"
+                               t-on-focus="onFocusNum"
+                               t-on-blur="(ev) => this.onQtyBlur(ev, sa.id, sa.qty)"
+                               t-on-keydown="onEnter"/>
+                    </t>
+                </td>
+                <td class="r calc-accent" t-esc="fmt(sa.total_sell_vat)"/>
+                <td class="c">
+                    <span class="row-actions">
+                        <CommentPopover value="sa.manager_note || ''"
+                                        onSave="(v) => this.onNoteSave(sa.id, v)"/>
+                        <button class="btn-del"
+                                t-on-click="() => this.props.onDelete(sa.id)"
+                                title="Delete">✕</button>
+                    </span>
+                </td>
+            </tr>
+        </t>
+    </t>
+
+</templates>

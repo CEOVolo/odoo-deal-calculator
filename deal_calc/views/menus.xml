@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_deal_calc_root"
+              name="Deal Calculator"
+              sequence="50"
+              web_icon="deal_calc,static/description/icon.png"/>
+
+    <menuitem id="menu_deal_calc_main"
+              name="Calculators"
+              parent="menu_deal_calc_root"
+              action="action_deal_calc"
+              sequence="10"/>
+
+    <!-- Price change log: technical, administrators only. -->
+    <menuitem id="menu_deal_calc_price_log"
+              name="Actual Price Log"
+              parent="menu_deal_calc_root"
+              action="action_deal_calc_price_log"
+              groups="base.group_system"
+              sequence="90"/>
+</odoo>

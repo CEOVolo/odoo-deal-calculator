@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+      Log of manual changes to the final price. Read-only: records are created
+      by the system and nobody has the right to edit them (see ir.model.access.csv).
+    -->
+    <record id="view_deal_calc_price_log_list" model="ir.ui.view">
+        <field name="name">deal.calc.price.log.list</field>
+        <field name="model">deal.calc.price.log</field>
+        <field name="arch" type="xml">
+            <list string="Actual Price Log" create="false" edit="false" delete="false">
+                <field name="create_date" string="When"/>
+                <field name="user_id" string="Who"/>
+                <field name="calc_name"/>
+                <field name="lead_id" optional="show"/>
+                <field name="calc_state" optional="hide"/>
+                <field name="action"/>
+                <field name="edited_field" optional="show"/>
+                <field name="old_novat" optional="show"/>
+                <field name="new_novat"/>
+                <field name="diff_novat"
+                       decoration-success="diff_novat &gt;= 0"
+                       decoration-danger="diff_novat &lt; 0"/>
+                <field name="old_vat" optional="hide"/>
+                <field name="new_vat" optional="show"/>
+                <field name="lines_novat" optional="hide"/>
+                <field name="applied_margin" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_deal_calc_price_log_form" model="ir.ui.view">
+        <field name="name">deal.calc.price.log.form</field>
+        <field name="model">deal.calc.price.log</field>
+        <field name="arch" type="xml">
+            <form string="Actual price change" create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <group string="Who and when">
+                            <field name="user_id"/>
+                            <field name="create_date" string="When"/>
+                            <field name="action"/>
+                            <field name="edited_field"/>
+                        </group>
+                        <group string="Calculation">
+                            <field name="calc_id"/>
+                            <field name="calc_name"/>
+                            <field name="lead_id"/>
+                            <field name="calc_state"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Before">
+                            <field name="old_novat"/>
+                            <field name="old_vat"/>
+                        </group>
+                        <group string="After">
+                            <field name="new_novat"/>
+                            <field name="new_vat"/>
+                            <field name="diff_novat"/>
+                        </group>
+                    </group>
+                    <group string="Context">
+                        <field name="lines_novat"/>
+                        <field name="applied_margin"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_deal_calc_price_log_search" model="ir.ui.view">
+        <field name="name">deal.calc.price.log.search</field>
+        <field name="model">deal.calc.price.log</field>
+        <field name="arch" type="xml">
+            <search string="Actual Price Log">
+                <field name="calc_name"/>
+                <field name="user_id"/>
+                <field name="lead_id"/>
+                <filter name="filter_set" string="Installation"
+                        domain="[('action', '=', 'set')]"/>
+                <filter name="filter_clear" string="Cancellation"
+                        domain="[('action', '=', 'clear')]"/>
+                <separator/>
+                <filter name="filter_on_final" string="On approved costing"
+                        domain="[('calc_state', '=', 'final')]"/>
+                <!-- Odoo 19: a search view <group> has neither expand nor
+                     string; the RNG rejects them and the view does not load. -->
+                <group name="group_by">
+                    <filter name="group_user" string="Who"
+                            context="{'group_by': 'user_id'}"/>
+                    <filter name="group_calc" string="Calculation"
+                            context="{'group_by': 'calc_id'}"/>
+                    <filter name="group_date" string="Date"
+                            context="{'group_by': 'create_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_deal_calc_price_log" model="ir.actions.act_window">
+        <field name="name">Actual Price Log</field>
+        <field name="res_model">deal.calc.price.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No records yet</p>
+            <p>Every manual change of the total price in the calculator
+               (the pencil on the “Total with margin” cards) is logged here: who,
+               when, the old value and the new one.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.CommentPopover">
+        <span class="note-wrap" t-ref="root">
+            <button class="btn-note"
+                    t-att-class="hasNote ? 'has-note' : ''"
+                    t-att-title="hasNote ? notePreview : 'Add a note for purchasing'"
+                    t-on-click="onTriggerClick">
+                <t t-if="hasNote">💬</t>
+                <t t-else="">💭</t>
+            </button>
+            <div class="note-popover" t-if="state.open">
+                <div class="note-popover-title">Comment for purchaser</div>
+                <textarea t-ref="ta"
+                          class="note-textarea"
+                          t-att-value="state.draft"
+                          t-att-placeholder="props.placeholder"
+                          t-on-input="onTextareaInput"
+                          t-on-keydown="onTextareaKey"
+                          rows="4"/>
+                <div class="note-popover-foot">
+                    <span t-att-class="counterClass">
+                        <t t-esc="(state.draft || '').length"/>/<t t-esc="props.maxLength"/>
+                    </span>
+                    <span class="note-actions">
+                        <button class="btn-note-clear"
+                                t-if="hasNote"
+                                t-on-click="onClearClick"
+                                t-att-disabled="state.saving"
+                                title="Delete comment">Clear</button>
+                        <button class="btn-note-cancel"
+                                t-on-click="onCancelClick"
+                                t-att-disabled="state.saving">Cancel</button>
+                        <button class="btn-note-save"
+                                t-on-click="onSaveClick"
+                                t-att-disabled="state.saving">
+                            <t t-if="state.saving">Saving…</t>
+                            <t t-else="">Save (Ctrl+Enter)</t>
+                        </button>
+                    </span>
+                </div>
+            </div>
+        </span>
+    </t>
+
+</templates>

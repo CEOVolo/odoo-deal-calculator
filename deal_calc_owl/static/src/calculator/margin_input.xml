@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.MarginInput">
+        <span class="mw">
+            <button class="btn-pm" t-on-click="() => this.onStep(-1)" tabindex="-1">−</button>
+            <input type="text"
+                   t-att-class="inputClass"
+                   t-att-value="displayValue"
+                   t-on-blur="onInputBlur"
+                   t-on-keydown="onInputKey"
+                   t-on-focus="onInputFocus"/>%
+            <button class="btn-pm" t-on-click="() => this.onStep(+1)" tabindex="-1">+</button>
+            <button t-if="props.resettable"
+                    class="btn-reset"
+                    t-on-click="() => this.props.onReset()"
+                    title="Reset to kit margin">↺</button>
+        </span>
+    </t>
+
+</templates>

@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_deal_calc_form" model="ir.ui.view">
+        <field name="name">deal.calc.form</field>
+        <field name="model">deal.calc</field>
+        <field name="arch" type="xml">
+            <form string="Deal Calculator">
+                <header>
+                    <!-- The "Mark as final" button was removed. It set state='final'
+                         and NOTHING ELSE, with no quotation. Everything
+                         downstream is keyed to the quotation: purchasing,
+                         production, logistics. The opportunity looked
+                         approved, passed the stage gate and silently
+                         stalled, because a purchasing summary without
+                         quotation_id is simply never created.
+
+                         There is now a single way to approve: the "Approve
+                         calculation" button in the OWL calculator. It
+                         creates the quotation and only THEN sets final.
+
+                         The method action_mark_final stays: tests use it and
+                         it is needed for scenarios without an opportunity,
+                         where no quotation is expected. -->
+                    <button name="action_unmark_final"
+                            string="Cancel Approval"
+                            type="object"
+                            confirm="Cancel approval? The calculation will become editable again, and the linked quotation will be unlinked from the opportunity and canceled."
+                            invisible="state != 'final'"/>
+                    <button name="action_archive_calc"
+                            string="Archive"
+                            type="object"
+                            invisible="state == 'archived'"/>
+                    <button name="action_unarchive_calc"
+                            string="Restore from Archive"
+                            type="object"
+                            invisible="state != 'archived'"/>
+                    <button name="action_clone"
+                            string="Clone"
+                            type="object"/>
+                    <button name="action_open_lead"
+                            string="Open Opportunity"
+                            type="object"
+                            invisible="not lead_id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,final"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon"
+                            title="Archive"
+                            bg_color="bg-danger"
+                            invisible="state != 'archived'"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Variant A — with installation"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="lead_id" options="{'no_create': True}"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="user_id"/>
+                            <field name="is_active_for_lead"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" groups="base.group_multi_currency"/>
+                            <field name="tender_amount"/>
+                            <field name="tender_amount_vat_included"/>
+                            <field name="final_price_override" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- KPI cards -->
+                    <group string="Totals">
+                        <group>
+                            <field name="total_cost_vat" readonly="1"/>
+                            <field name="total_sell_novat" readonly="1"/>
+                            <field name="total_sell_vat" readonly="1"/>
+                            <field name="total_vat_amount" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="total_profit" readonly="1"/>
+                            <field name="avg_margin_percent" readonly="1"/>
+                            <field name="delta_to_tender"
+                                   readonly="1"
+                                   decoration-success="delta_to_tender &gt;= 0"
+                                   decoration-danger="delta_to_tender &lt; 0"/>
+                        </group>
+                    </group>
+
+                    <!-- Final (auction) price. It is entered in the OWL calculator
+                         with the pencil on the cards; here it is only shown, so
+                         that it is visible the total is manual and how far it
+                         differs from the lines. -->
+                    <group string="Actual price (auction)"
+                           invisible="not final_price_override">
+                        <group>
+                            <field name="final_price_novat" readonly="1"/>
+                            <field name="final_price_vat" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="final_price_edited_field" readonly="1"/>
+                            <field name="final_price_residual_novat" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Kits">
+                            <button name="action_add_kit"
+                                    type="object"
+                                    string="Add Kit"
+                                    class="btn-primary"
+                                    icon="fa-plus"/>
+                            <field name="kit_ids" nolabel="1" class="o_dc_kit_ids">
+                                <list editable="bottom" create="false" default_order="sequence,id">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name" readonly="1"/>
+                                    <field name="kit_type" optional="show" readonly="1"/>
+                                    <field name="qty"/>
+                                    <field name="margin_default" string="Margin %"/>
+                                    <field name="cost_vat" string="Purchase incl. VAT" readonly="1"/>
+                                    <field name="sell_novat" string="Sale excl. VAT" readonly="1"/>
+                                    <field name="sell_vat" string="Sale incl. VAT" readonly="1"/>
+                                    <field name="unit_price_novat" string="1 pc without VAT" readonly="1"/>
+                                    <field name="target_price_novat" string="Target per pc" optional="show"/>
+                                    <button name="action_open_form"
+                                            type="object"
+                                            icon="fa-pencil"
+                                            title="Open Kit Form (products + services)"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Separate products">
+                            <button name="action_add_standalone"
+                                    type="object"
+                                    string="Add Product/Service"
+                                    class="btn-primary"
+                                    icon="fa-plus"/>
+                            <field name="standalone_ids" nolabel="1">
+                                <list editable="bottom" create="false" default_order="sequence,id">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id" options="{'no_create': True, 'no_open': True}" required="1"/>
+                                    <field name="name" optional="hide"/>
+                                    <field name="substituted_from_product_id" readonly="1" optional="show" string="Replaced from"/>
+                                    <field name="substitution_note" readonly="1" optional="hide"/>
+                                    <field name="procurement_added" readonly="1" optional="show" string="Added by procurement"/>
+                                    <field name="procurement_note" readonly="1" optional="hide"/>
+                                    <field name="cost"/>
+                                    <field name="margin_percent"/>
+                                    <field name="is_service" readonly="1" optional="hide"/>
+                                    <field name="sell_novat_unit" readonly="1"/>
+                                    <field name="sell_vat_unit" readonly="1"/>
+                                    <field name="qty"/>
+                                    <field name="total_sell_vat" readonly="1" string="General"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_deal_calc_list" model="ir.ui.view">
+        <field name="name">deal.calc.list</field>
+        <field name="model">deal.calc</field>
+        <field name="arch" type="xml">
+            <list string="Calculators" decoration-muted="state == 'archived'" decoration-bf="is_active_for_lead">
+                <field name="name"/>
+                <field name="lead_id"/>
+                <field name="partner_id" optional="show"/>
+                <field name="user_id" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'final'" decoration-info="state == 'draft'"/>
+                <field name="is_active_for_lead" optional="show"/>
+                <field name="kit_count" string="Kit"/>
+                <field name="standalone_count" string="Separate"/>
+                <field name="total_cost_vat" string="Purchase"/>
+                <field name="total_sell_vat" string="Sale incl. VAT"/>
+                <field name="total_profit" string="Profit"/>
+                <field name="avg_margin_percent" string="Margin %"/>
+                <field name="tender_amount" string="Declared"/>
+                <field name="delta_to_tender" string="Delta"
+                       decoration-success="delta_to_tender &gt;= 0"
+                       decoration-danger="delta_to_tender &lt; 0"/>
+                <field name="target_total_novat" string="Target excl. VAT" optional="hide"/>
+                <field name="total_target_delta_novat" string="Buffer" optional="hide"
+                       decoration-success="total_target_delta_novat &gt;= 0"
+                       decoration-danger="total_target_delta_novat &lt; 0"/>
+                <field name="create_date" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_deal_calc_search" model="ir.ui.view">
+        <field name="name">deal.calc.search</field>
+        <field name="model">deal.calc</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="lead_id"/>
+                <field name="partner_id"/>
+                <field name="user_id"/>
+                <filter string="Drafts" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Final" name="final" domain="[('state', '=', 'final')]"/>
+                <filter string="Archive" name="archived" domain="[('state', '=', 'archived')]"/>
+                <separator/>
+                <filter string="Mine" name="my" domain="[('user_id', '=', uid)]"/>
+                <filter string="Active variants" name="active_variant" domain="[('is_active_for_lead', '=', True)]"/>
+                <separator/>
+                <filter string="Opportunity" name="group_lead" context="{'group_by':'lead_id'}"/>
+                <filter string="Status" name="group_state" context="{'group_by':'state'}"/>
+                <filter string="Responsible" name="group_user" context="{'group_by':'user_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_deal_calc" model="ir.actions.act_window">
+        <field name="name">Calculators</field>
+        <field name="res_model">deal.calc</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_deal_calc_search"/>
+        <field name="context">{}</field>
+    </record>
+</odoo>

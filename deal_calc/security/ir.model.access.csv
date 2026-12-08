@@ -1,0 +1,15 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_deal_calc_user,deal.calc user,model_deal_calc,sales_team.group_sale_salesman,1,1,1,0
+access_deal_calc_mgr,deal.calc manager,model_deal_calc,sales_team.group_sale_manager,1,1,1,1
+access_deal_calc_kit_user,deal.calc.kit user,model_deal_calc_kit,sales_team.group_sale_salesman,1,1,1,1
+access_deal_calc_kit_mgr,deal.calc.kit manager,model_deal_calc_kit,sales_team.group_sale_manager,1,1,1,1
+access_deal_calc_kit_item_user,deal.calc.kit.item user,model_deal_calc_kit_item,sales_team.group_sale_salesman,1,1,1,1
+access_deal_calc_kit_item_mgr,deal.calc.kit.item manager,model_deal_calc_kit_item,sales_team.group_sale_manager,1,1,1,1
+access_deal_calc_kit_service_user,deal.calc.kit.service user,model_deal_calc_kit_service,sales_team.group_sale_salesman,1,1,1,1
+access_deal_calc_kit_service_mgr,deal.calc.kit.service manager,model_deal_calc_kit_service,sales_team.group_sale_manager,1,1,1,1
+access_deal_calc_standalone_user,deal.calc.standalone user,model_deal_calc_standalone,sales_team.group_sale_salesman,1,1,1,1
+access_deal_calc_standalone_mgr,deal.calc.standalone manager,model_deal_calc_standalone,sales_team.group_sale_manager,1,1,1,1
+access_deal_calc_add_kit_wizard_user,add.kit.wizard user,model_deal_calc_add_kit_wizard,sales_team.group_sale_salesman,1,1,1,1
+access_deal_calc_add_product_wizard_user,add.product.wizard user,model_deal_calc_add_product_wizard,sales_team.group_sale_salesman,1,1,1,1
+access_deal_calc_add_service_wizard_user,add.service.wizard user,model_deal_calc_add_service_wizard,sales_team.group_sale_salesman,1,1,1,1
+access_deal_calc_price_log_admin,deal.calc.price.log admin (read-only),model_deal_calc_price_log,base.group_system,1,0,0,0

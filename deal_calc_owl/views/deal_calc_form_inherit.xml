@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Add "Open in OWL" header-button to the standard deal.calc form -->
+    <record id="view_deal_calc_form_owl_button" model="ir.ui.view">
+        <field name="name">deal.calc.form.owl_button</field>
+        <field name="model">deal.calc</field>
+        <field name="inherit_id" ref="deal_calc.view_deal_calc_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_open_owl"
+                        string="Open in New Interface"
+                        type="object"
+                        class="btn-primary"
+                        icon="fa-external-link"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

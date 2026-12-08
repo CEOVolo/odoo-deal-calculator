@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.ServiceRow">
+        <tr class="svc-row">
+            <td class="num-col" t-esc="props.rowNumber"/>
+            <td t-esc="props.service.name"/>
+            <td class="r calc" t-esc="fmt(props.service.cost)"/>
+            <td class="c fixed-m">0% (fixed)</td>
+            <td class="r calc" t-esc="fmt(props.service.sell_novat_unit)"/>
+            <td class="r calc" t-esc="fmt(props.service.sell_vat_unit)"/>
+            <td class="c">
+                <span class="qty-cell">
+                    <input type="text"
+                           class="input-edit input-q"
+                           t-att-value="props.service.qty"
+                           t-on-focus="onFocusNum"
+                           t-on-blur="onQtyBlur"
+                           t-on-keydown="onEnter"/>
+                    <span class="qty-hint">×<t t-esc="props.kitQty"/>=<t t-esc="totalQty"/></span>
+                </span>
+            </td>
+            <td class="r calc-accent" t-esc="fmt(props.service.total_sell_vat)"/>
+            <td class="c">
+                <span class="row-actions">
+                    <CommentPopover value="props.service.manager_note || ''"
+                                    onSave="(v) => this.props.onNoteSave(props.service.id, v)"/>
+                    <button class="btn-del"
+                            t-on-click="() => this.props.onDelete(props.service.id)"
+                            title="Delete service">✕</button>
+                </span>
+            </td>
+        </tr>
+    </t>
+
+</templates>

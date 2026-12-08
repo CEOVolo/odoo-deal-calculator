@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.PartnerPicker">
+        <div class="o_dc_partner_picker" t-ref="root">
+            <t t-if="isPicked and !state.open">
+                <div class="o_dc_partner_picked" t-on-click="() => this.onChangeClick()">
+                    <i class="fa fa-user"/>
+                    <span class="o_dc_partner_label" t-esc="props.current"/>
+                    <i class="fa fa-caret-down o_dc_caret"/>
+                    <button class="btn-reset o_dc_clear"
+                            t-if="props.onClear"
+                            t-on-click.stop="() => this.onClear()"
+                            title="Unlink">✕</button>
+                </div>
+            </t>
+            <t t-else="">
+                <input type="text"
+                       class="input-edit o_dc_partner_input"
+                       t-ref="input"
+                       placeholder="Start typing the client name…"
+                       t-att-value="state.query"
+                       t-on-input="onInput"
+                       t-on-focus="onFocus"/>
+                <div class="o_dc_partner_dropdown" t-if="state.open">
+                    <div class="o_dc_partner_searching" t-if="state.searching">
+                        Searching…
+                    </div>
+                    <t t-else="">
+                        <div class="o_dc_partner_option"
+                             t-foreach="state.results"
+                             t-as="opt"
+                             t-key="opt[0]"
+                             t-on-click="() => this.onPick(opt[0], opt[1])"
+                             t-esc="opt[1]"/>
+                        <div class="o_dc_partner_create"
+                             t-if="canCreate"
+                             t-on-click="() => this.onCreate()">
+                            <i class="fa fa-plus-circle"/>
+                            <t t-if="state.creating">Creating…</t>
+                            <t t-else="">
+                                Create client “<t t-esc="state.query.trim()"/>»
+                            </t>
+                        </div>
+                        <div class="o_dc_partner_empty"
+                             t-if="!state.results.length and !canCreate">
+                            Enter a name to find or create.
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

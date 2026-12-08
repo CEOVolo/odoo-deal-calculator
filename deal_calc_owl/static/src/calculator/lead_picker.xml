@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.LeadPicker">
+        <div class="o_dc_lead_picker" t-ref="root">
+            <t t-if="isPicked and !state.open">
+                <div class="o_dc_lead_picked" t-on-click="() => this.onChangeClick()">
+                    <i class="fa fa-handshake-o"/>
+                    <span class="o_dc_lead_label" t-esc="props.current"/>
+                    <i class="fa fa-caret-down o_dc_caret"/>
+                    <button class="btn-reset o_dc_clear"
+                            t-if="props.onClear"
+                            t-on-click.stop="() => this.onClear()"
+                            title="Unlink">✕</button>
+                </div>
+            </t>
+            <t t-else="">
+                <input type="text"
+                       class="input-edit o_dc_lead_input"
+                       t-ref="input"
+                       placeholder="Start typing the opportunity name…"
+                       t-att-value="state.query"
+                       t-on-input="onInput"
+                       t-on-focus="onFocus"/>
+                <div class="o_dc_lead_dropdown" t-if="state.open">
+                    <div class="o_dc_lead_searching" t-if="state.searching">
+                        Searching…
+                    </div>
+                    <t t-elif="state.results.length">
+                        <div class="o_dc_lead_option"
+                             t-foreach="state.results"
+                             t-as="opt"
+                             t-key="opt[0]"
+                             t-on-click="() => this.onPick(opt[0], opt[1])"
+                             t-esc="opt[1]"/>
+                    </t>
+                    <div class="o_dc_lead_empty" t-else="">
+                        Nothing found. Try a different search.
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

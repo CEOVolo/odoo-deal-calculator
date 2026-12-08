@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_deal_calc_owl_calculator" model="ir.actions.client">
+        <field name="name">Deal Calculator</field>
+        <field name="tag">deal_calc_owl.calculator</field>
+    </record>
+</odoo>

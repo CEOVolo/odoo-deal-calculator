@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The calculator itself, next to the list of calculations. -->
+    <menuitem id="menu_deal_calc_owl_new"
+              name="Calculator"
+              parent="deal_calc.menu_deal_calc_root"
+              action="action_deal_calc_owl_calculator"
+              sequence="5"/>
+</odoo>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="deal_calc_owl.AddRow">
+        <tr class="add-row">
+            <td></td>
+            <td t-att-colspan="props.colSpan || 8">
+                <span class="add-row-picker" t-ref="root">
+                    <input type="text"
+                           class="sel-add-input"
+                           t-ref="input"
+                           t-att-placeholder="props.label"
+                           t-att-value="state.query"
+                           t-on-focus="onInputFocus"
+                           t-on-click="onInputClick"
+                           t-on-input="onInputChange"
+                           t-on-keydown="onInputKey"/>
+                    <div class="add-row-dropdown" t-if="state.open" t-att-style="dropdownStyle">
+                        <t t-if="filteredCount">
+                            <t t-foreach="filteredGroups" t-as="group" t-key="group.label">
+                                <div class="add-row-group-label" t-esc="group.label"/>
+                                <t t-foreach="group.items" t-as="opt" t-key="opt.id">
+                                    <div t-att-class="opt.id === state.activeId ? 'add-row-option is-active' : 'add-row-option'"
+                                         t-on-mouseenter="() => this.onOptionHover(opt.id)"
+                                         t-on-mousedown.prevent="() => this.onPick(opt.id)"
+                                         t-esc="optionLabel(opt)"/>
+                                </t>
+                            </t>
+                        </t>
+                        <div class="add-row-empty" t-else="">
+                            Nothing found
+                        </div>
+                    </div>
+                </span>
+            </td>
+        </tr>
+    </t>
+
+</templates>
